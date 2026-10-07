@@ -690,7 +690,10 @@ class Cardgate {
 				$order->set_transaction_id( $transaction_id );
 				$gateway = wc_get_payment_gateway_by_order( $order );
 				if ( $gateway instanceof CGP_Common_Gateway ) {
-					$gateway->store_recurring_transaction( $order, $transaction_id );
+					// A transaction created by recur() must not replace the parent
+					// transaction on the subscription; only the parent can be recurred.
+					$recurring_transaction_id = $gateway->get_recurring_transaction_for_callback( $order, $transaction_id, $reference );
+					$gateway->store_recurring_transaction( $order, $recurring_transaction_id );
 				}
 				$order->payment_complete( $transaction_id );
 				$return_status = 'completed';

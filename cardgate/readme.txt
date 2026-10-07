@@ -73,6 +73,9 @@ If you are updating from an older version then 3.0.4 you will need new [CardGate
 
 == Changelog ==
 
+= 4.3.1 =
+* Fix: Keep the original (parent) transaction on the subscription for recurring payments
+
 = 4.3.0 =
 * Fix: Update order status handling
 
