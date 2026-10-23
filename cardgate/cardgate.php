@@ -672,9 +672,12 @@ class Cardgate {
 
 			$transaction_id = sanitize_text_field( wp_unslash( $_REQUEST['transaction'] ) );
 
-			// Guard on the transaction id instead of the order status, so later
+            // Test if transaction is not recurring.
+            $not_recurring = (empty($_REQUEST['parent_transaction_id']) || $_REQUEST['parent_transaction_id'] == 'master')? true:false;
+
+            // Guard on the transaction id instead of the order status, so later
 			// status callbacks for renewal orders are still processed.
-			if ( $order->get_transaction_id() === $transaction_id && $order->is_paid() ) {
+			if ( $order->get_transaction_id() === $transaction_id && $order->is_paid() || ($not_recurring && $order->is_paid())) {
 				exit( 'payment already processed' );
 			}
 
