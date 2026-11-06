@@ -30,7 +30,6 @@ This plug-in contains the following payment methods from CardGate for WooCommerc
 <li>Paysafecard</li>
 <li>Paysafecash</li>
 <li>Przelewy24</li>
-<li>Sofortbanking</li>
 <li>SprayPay</li>
 </ul>
 

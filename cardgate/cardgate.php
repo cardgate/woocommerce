@@ -200,7 +200,6 @@ class Cardgate {
 			require_once 'classes/WC_CardgatePaysafecard.php';
 			require_once 'classes/WC_CardgatePaysafecash.php';
 			require_once 'classes/WC_CardgatePrzelewy24.php';
-			require_once 'classes/WC_CardgateSofortbanking.php';
 			require_once 'classes/WC_CardgateSpraypay.php';
 		}
 	}
@@ -910,7 +909,6 @@ class Cardgate {
 		require_once 'classes/woocommerce-blocks/paysafecard/PaysafecardCardgate.php';
 		require_once 'classes/woocommerce-blocks/paysafecash/PaysafecashCardgate.php';
 		require_once 'classes/woocommerce-blocks/przelewy24/Przelewy24Cardgate.php';
-		require_once 'classes/woocommerce-blocks/sofortbanking/SofortbankingCardgate.php';
 		require_once 'classes/woocommerce-blocks/spraypay/SpraypayCardgate.php';
 
 		add_action(
