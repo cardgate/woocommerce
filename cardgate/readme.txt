@@ -26,7 +26,6 @@ This plug-in contains the following payment methods from CardGate for WooCommerc
 <li>iDEAL</li>
 <li>iDEAL QR</li>
 <li>Klarna</li>
-<li>OnlineÜberweisen</li>
 <li>PayPal</li>
 <li>Paysafecard</li>
 <li>Paysafecash</li>

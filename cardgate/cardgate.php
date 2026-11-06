@@ -66,7 +66,6 @@ class Cardgate {
 		'Ideal',
 		'Idealqr',
 		'Klarna',
-		'Onlineueberweisen',
 		'PayPal',
 		'Paysafecard',
 		'Przelewy24',
@@ -197,7 +196,6 @@ class Cardgate {
 			require_once 'classes/WC_CardgateIdeal.php';
 			require_once 'classes/WC_CardgateIdealqr.php';
 			require_once 'classes/WC_CardgateKlarna.php';
-			require_once 'classes/WC_CardgateOnlineueberweisen.php';
 			require_once 'classes/WC_CardgatePayPal.php';
 			require_once 'classes/WC_CardgatePaysafecard.php';
 			require_once 'classes/WC_CardgatePaysafecash.php';
@@ -908,7 +906,6 @@ class Cardgate {
 		require_once 'classes/woocommerce-blocks/ideal/IdealCardgate.php';
 		require_once 'classes/woocommerce-blocks/idealqr/IdealqrCardgate.php';
 		require_once 'classes/woocommerce-blocks/klarna/KlarnaCardgate.php';
-		require_once 'classes/woocommerce-blocks/onlineueberweisen/OnlineueberweisenCardgate.php';
 		require_once 'classes/woocommerce-blocks/paypal/PaypalCardgate.php';
 		require_once 'classes/woocommerce-blocks/paysafecard/PaysafecardCardgate.php';
 		require_once 'classes/woocommerce-blocks/paysafecash/PaysafecashCardgate.php';

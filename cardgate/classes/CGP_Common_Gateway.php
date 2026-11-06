@@ -111,7 +111,6 @@ class CGP_Common_Gateway extends WC_Payment_Gateway {
 				'cardgatebillink',
 				'cardgatesofortbanking',
 				'cardgatedirectdebit',
-				'cardgateonlineueberweisen',
 				'cardgatespraypay',
 			),
 			true
