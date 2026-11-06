@@ -1,7 +1,7 @@
 === CardGate Payments for WooCommerce ===
 Plugin Name: CardGate Payments for WooCommerce
 Contributors: cardgate
-Tags: CardGate, iDEAL, Creditcard, WooCommerce, Payment, Bancontact, SofortBanking, OverBoeking, PayPal, DirectDebit, Webmoney
+Tags: CardGate, iDEAL, Creditcard, WooCommerce, Payment, Bancontact, OverBoeking, PayPal, DirectDebit, Webmoney
 Requires at least: 4.4
 Tested up to: 7.0
 Stable tag: 4.3.1
@@ -30,7 +30,6 @@ This plug-in contains the following payment methods from CardGate for WooCommerc
 <li>Paysafecard</li>
 <li>Paysafecash</li>
 <li>Przelewy24</li>
-<li>Sofortbanking</li>
 <li>SprayPay</li>
 </ul>
 
