@@ -3,7 +3,7 @@ Plugin Name: CardGate Payments for WooCommerce
 Contributors: cardgate
 Tags: CardGate, iDEAL, Creditcard, WooCommerce, Payment, Bancontact, OverBoeking, PayPal, DirectDebit, Webmoney
 Requires at least: 4.4
-Tested up to: 7.0
+Tested up to: 7.1
 Stable tag: 4.3.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
