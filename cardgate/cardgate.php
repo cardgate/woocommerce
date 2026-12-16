@@ -69,7 +69,6 @@ class Cardgate {
 		'PayPal',
 		'Paysafecard',
 		'Przelewy24',
-		'Sofortbanking',
 		'Spraypay',
 	);
 	/**
@@ -480,7 +479,6 @@ class Cardgate {
 		if ( isset( $_REQUEST['cgp_sitesetup'] ) && ! empty( $_REQUEST['cgp_sitesetup'] ) && ! empty( $_REQUEST['token'] ) ) {
 
 			try {
-
 				$version          = ( '' === $this->get_woocommerce_version() ? 'unkown' : $this->get_woocommerce_version() );
 				$language         = substr( get_locale(), 0, 2 );
 				$is_test          = ( 1 === (int) $_REQUEST['testmode'] ? true : false );
