@@ -6,12 +6,12 @@
  * Description: Integrates Cardgate Gateway for WooCommerce into WordPress
  * Author: CardGate
  * Author URI: https://www.cardgate.com
- * Version: 4.3.2
+ * Version: 4.2.0
  * Text Domain: cardgate
  * Domain Path: /i18n/languages
  * Requires at least: 4.4
  * WC requires at least: 3.0.0
- * WC tested up to: 11.2.2
+ * WC tested up to: 10.3.5
  * License: GPLv3 or later
  * Requires Plugins: woocommerce
  *
@@ -19,146 +19,6 @@
  */
 
 require_once WP_PLUGIN_DIR . '/cardgate/cardgate-clientlib-php/init.php';
-
-/*
- * This plugin does not bundle or load Action Scheduler itself: it relies solely
- * on the copy that ships with WooCommerce. WooCommerce initialises Action
- * Scheduler on plugins_loaded, so the as_*() functions are available from init
- * onwards. All CardGate usage is guarded with function_exists() so the plugin
- * keeps working when Action Scheduler is unavailable.
- */
-
-if ( ! function_exists( 'cardgate_subscriptions_active' ) ) {
-	/**
-	 * Check whether the WooCommerce Subscriptions plugin is available.
-	 *
-	 * @return bool True when subscriptions can be used with this plugin.
-	 */
-	function cardgate_subscriptions_active() {
-		return class_exists( 'WC_Subscriptions' );
-	}
-}
-
-if ( ! function_exists( 'cardgate_spawn_wp_cron' ) ) {
-	/**
-	 * Trigger wp-cron.php so pending Action Scheduler jobs are picked up.
-	 *
-	 * Renewals of subscriptions are handled by the Action Scheduler that ships
-	 * with WooCommerce, and that scheduler is only run when wp-cron.php runs.
-	 * On sites with little traffic, or when WP-Cron is disabled, the queue can
-	 * stall; this triggers a non blocking loopback request to wp-cron.php.
-	 * The request is throttled to at most once per minute.
-	 *
-	 * @param bool $force Skip the throttle and spawn immediately.
-	 * @return void
-	 */
-	function cardgate_spawn_wp_cron( $force = false ) {
-		if ( ! cardgate_subscriptions_active() ) {
-			return;
-		}
-		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
-			return;
-		}
-		if ( wp_installing() || ( defined( 'WP_INSTALLING' ) && WP_INSTALLING ) ) {
-			return;
-		}
-
-		$lock_key = 'cardgate_cron_spawn_lock';
-		if ( ! $force && false !== get_transient( $lock_key ) ) {
-			return;
-		}
-		set_transient( $lock_key, time(), MINUTE_IN_SECONDS );
-
-		$doing_wp_cron = sprintf( '%.22F', microtime( true ) );
-		$cron_url      = add_query_arg( 'doing_wp_cron', $doing_wp_cron, site_url( 'wp-cron.php' ) );
-
-		wp_remote_post(
-			$cron_url,
-			array(
-				'timeout'   => 0.01,
-				'blocking'  => false,
-				'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
-			)
-		);
-	}
-}
-
-if ( ! function_exists( 'cardgate_maybe_spawn_wp_cron' ) ) {
-	/**
-	 * Spawn wp-cron.php when CardGate subscription work is waiting in the queue.
-	 *
-	 * @return void
-	 */
-	function cardgate_maybe_spawn_wp_cron() {
-		if ( ! cardgate_subscriptions_active() ) {
-			return;
-		}
-		if ( wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
-			return;
-		}
-
-		cardgate_spawn_wp_cron();
-	}
-}
-
-add_action( 'shutdown', 'cardgate_maybe_spawn_wp_cron' );
-add_action( 'cardgate_recurring_payment_queued', 'cardgate_spawn_wp_cron' );
-
-if ( ! function_exists( 'cardgate_unschedule_recurring_actions' ) ) {
-	/**
-	 * Remove any pending CardGate recurring actions when the plugin is deactivated.
-	 *
-	 * @return void
-	 */
-	function cardgate_unschedule_recurring_actions() {
-		if ( function_exists( 'as_unschedule_all_actions' ) ) {
-			as_unschedule_all_actions( 'cardgate_process_recurring_payment', array(), 'cardgate' );
-		}
-	}
-}
-
-register_deactivation_hook( __FILE__, 'cardgate_unschedule_recurring_actions' );
-
-if ( ! function_exists( 'cardgate_run_recurring_payment' ) ) {
-	/**
-	 * Action Scheduler worker for queued CardGate recurring payments.
-	 *
-	 * This callback is deliberately registered on plugin level instead of in the
-	 * gateway constructor. Action Scheduler runs the queue from wp-cron.php, and
-	 * in such a request WooCommerce never instantiates the payment gateways
-	 * (WC()->payment_gateways() is only created on demand). The gateway
-	 * constructors, and therefore any hook they add, would not exist and the
-	 * queued action would run without a callback, leaving the renewal order in
-	 * 'pending' ("Waiting for payment") forever.
-	 *
-	 * @param int   $order_id         Renewal order id.
-	 * @param float $amount_to_charge Amount to charge.
-	 * @return void
-	 */
-	function cardgate_run_recurring_payment( $order_id, $amount_to_charge ) {
-		if ( ! function_exists( 'WC' ) || ! function_exists( 'wc_get_order' ) ) {
-			return;
-		}
-
-		$renewal_order = wc_get_order( $order_id );
-		if ( ! $renewal_order ) {
-			return;
-		}
-
-		// Force the payment gateways to be loaded in this request.
-		WC()->payment_gateways();
-
-		$gateway = wc_get_payment_gateway_by_order( $renewal_order );
-		if ( ! $gateway instanceof CGP_Common_Gateway ) {
-			$renewal_order->add_order_note( 'CardGate recurring payment skipped: payment gateway not available.' );
-			return;
-		}
-
-		$gateway->process_recurring_payment( $order_id, (float) $amount_to_charge );
-	}
-}
-
-add_action( 'cardgate_process_recurring_payment', 'cardgate_run_recurring_payment', 10, 2 );
 
 /**
  * CardGate Class.
@@ -619,7 +479,6 @@ class Cardgate {
 		if ( isset( $_REQUEST['cgp_sitesetup'] ) && ! empty( $_REQUEST['cgp_sitesetup'] ) && ! empty( $_REQUEST['token'] ) ) {
 
 			try {
-
 				$version          = ( '' === $this->get_woocommerce_version() ? 'unkown' : $this->get_woocommerce_version() );
 				$language         = substr( get_locale(), 0, 2 );
 				$is_test          = ( 1 === (int) $_REQUEST['testmode'] ? true : false );
@@ -657,64 +516,42 @@ class Cardgate {
 				exit( 'HashCheck failed.' );
 			}
 
-			$reference = sanitize_text_field( wp_unslash( $_REQUEST['reference'] ) );
-			$order_no  = (int) preg_replace( '/^O\d{10}/', '', $reference );
+			$order_no = (int) substr( sanitize_text_field( wp_unslash( $_REQUEST['reference'] ) ), 11 );
 
 			// process order.
-			$order = ( $order_no ? wc_get_order( $order_no ) : false );
-			if ( ! $order ) {
-				exit( 'unknown order' );
-			}
+			$order        = new WC_Order( $order_no );
+			$order_status = $order->get_status();
 
-			$transaction_id = sanitize_text_field( wp_unslash( $_REQUEST['transaction'] ) );
+			if ( ( 'processing' !== $order_status && 'completed' !== $order_status ) ) {
 
-            // Test if transaction is not recurring.
-            $not_recurring = (empty($_REQUEST['parent_transaction_id']) || $_REQUEST['parent_transaction_id'] == 'master')? true:false;
+				$code = (int) $_REQUEST['code'];
 
-            // Guard on the transaction id instead of the order status, so later
-			// status callbacks for renewal orders are still processed.
-			if ( $order->get_transaction_id() === $transaction_id && $order->is_paid() || ($not_recurring && $order->is_paid())) {
+				if ( $code >= 200 && $code < 300 ) {
+					// success.
+					$order->set_transaction_id( sanitize_text_field( wp_unslash( $_REQUEST['transaction'] ) ) );
+					$order->payment_complete();
+				}
+
+				if ( 0 === (int) $_REQUEST['code'] || 100 === (int) $_REQUEST['code'] ) {
+					$return_status = 'pending';
+				}
+				if ( (int) $_REQUEST['code'] >= 200 && (int) $_REQUEST['code'] < 300 ) {
+						$return_status = 'completed';
+				}
+				if ( $code >= 300 && $code < 400 ) {
+					$order->update_status( 'failed' );
+					$return_status = 'failed';
+				}
+				if ( $code >= 700 && $code < 800 ) {
+					$order->update_status( 'on-hold' );
+					$return_status = 'waiting';
+				}
+
+				$order->add_order_note( 'Curo transaction (' . sanitize_text_field( wp_unslash( $_REQUEST['transaction'] ) ) . ') payment ' . $return_status . '.' );
+				exit( esc_html( sanitize_text_field( wp_unslash( $_REQUEST['transaction'] ) ) . '.' . (int) $_REQUEST['code'] ) );
+			} else {
 				exit( 'payment already processed' );
 			}
-
-			$code          = (int) $_REQUEST['code'];
-			$return_status = 'unknown';
-
-			if ( 0 === $code || 100 === $code ) {
-				$return_status = 'pending';
-			}
-
-			if ( $code >= 200 && $code < 300 ) {
-				// success.
-				$order->set_transaction_id( $transaction_id );
-				$gateway = wc_get_payment_gateway_by_order( $order );
-				if ( $gateway instanceof CGP_Common_Gateway ) {
-					// A transaction created by recur() must not replace the parent
-					// transaction on the subscription; only the parent can be recurred.
-					$recurring_transaction_id = $gateway->get_recurring_transaction_for_callback( $order, $transaction_id, $reference );
-					$gateway->store_recurring_transaction( $order, $recurring_transaction_id );
-				}
-				$order->payment_complete( $transaction_id );
-				$return_status = 'completed';
-			}
-
-			if ( $code >= 300 && $code < 400 ) {
-				// Failure must fail the (renewal) order, otherwise Subscriptions never retries.
-				if ( function_exists( 'wcs_order_contains_renewal' ) && wcs_order_contains_renewal( $order ) ) {
-					$order->update_status( 'failed', 'CardGate recurring payment failed (code ' . $code . ').' );
-				} else {
-					$order->update_status( 'failed' );
-				}
-				$return_status = 'failed';
-			}
-
-			if ( $code >= 700 && $code < 800 ) {
-				$order->update_status( 'on-hold' );
-				$return_status = 'waiting';
-			}
-
-			$order->add_order_note( 'Curo transaction (' . $transaction_id . ') payment ' . $return_status . '.' );
-			exit( esc_html( $transaction_id . '.' . $code ) );
 		}
 	}
 
